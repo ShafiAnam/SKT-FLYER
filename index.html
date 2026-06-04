@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>S.K.T FLYER | Building the Future of DIY Flight</title>
+    
+    <!-- Google Fonts: Inter & Poppins -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Poppins:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        dark: '#0B0F17',
+                        primary: '#0055ff', // Electric Blue
+                        accent: '#00ffff', // Neon Cyan
+                        glass: 'rgba(255, 255, 255, 0.03)',
+                        glassBorder: 'rgba(255, 255, 255, 0.08)'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        heading: ['Poppins', 'sans-serif'],
+                        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', "Liberation Mono", "Courier New", 'monospace'],
+                    },
+                    animation: {
+                        'glow': 'glow 2s ease-in-out infinite alternate',
+                        'float': 'float 6s ease-in-out infinite',
+                        'pulse-fast': 'pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    },
+                    keyframes: {
+                        glow: {
+                            '0%': { filter: 'drop-shadow(0 0 5px rgba(0, 255, 255, 0.2))' },
+                            '100%': { filter: 'drop-shadow(0 0 20px rgba(0, 255, 255, 0.8))' }
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-20px)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #0B0F17;
+            color: #ffffff;
+            overflow-x: hidden;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0B0F17;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1e293b;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #00ffff;
+        }
+
+        /* Backgrounds */
+        #particle-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -2;
+            pointer-events: none;
+        }
+
+        .blueprint-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.03;
+            background-image: 
+                linear-gradient(rgba(0, 255, 255, 0.5) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 255, 0.5) 1px, transparent 1px);
+            background-size: 50px 50px;
+            pointer-events: none;
+        }
+
+        /* Utilities */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.02);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .glass-card:hover {
+            border-color: rgba(0, 255, 255, 0.3);
+            background: rgba(255, 255, 255, 0.04);
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.05);
+            transition: all 0.3s ease;
+        }
+
+        .text-gradient {
+            background: linear-gradient(to right, #ffffff, #00ffff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Scroll Reveal Animations */
+        .reveal {
+            opacity: 0;
+            transform: translateY(40px);
+            transition: all 0.8s cubic-bezier(0.5, 0, 0, 1);
+        }
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        .delay-100 { transition-delay: 100ms; }
+        .delay-200 { transition-delay: 200ms; }
+        .delay-300 { transition-delay: 300ms; }
+
+        /* SVG Styling */
+        .svg-blueprint {
+            stroke-dasharray: 1000;
+            stroke-dashoffset: 1000;
+            animation: drawSvg 3s forwards ease-out;
+        }
+
+        @keyframes drawSvg {
+            to { stroke-dashoffset: 0; }
+        }
+
+        .glow-line {
+            filter: drop-shadow(0 0 8px rgba(0, 255, 255, 0.6));
+        }
+    </style>
+</head>
+<body class="antialiased font-sans selection:bg-accent selection:text-dark">
+
+    <!-- Background Elements -->
+    <canvas id="particle-canvas"></canvas>
+    <div class="blueprint-bg"></div>
+
+    <!-- Navigation -->
+    <nav class="fixed w-full z-50 transition-all duration-300" id="navbar">
+        <div class="absolute inset-0 bg-dark/50 backdrop-blur-md border-b border-white/5"></div>
+        <div class="relative max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+            <a href="#" class="font-heading font-bold text-xl tracking-widest flex items-center gap-2">
+                <span class="text-accent text-2xl">✈️</span>
+                S.K.T <span class="text-white/50 font-light">FLYER</span>
+            </a>
+            <div class="hidden md:flex gap-8 text-sm font-medium text-gray-300">
+                <a href="#overview" class="hover:text-accent transition-colors">Overview</a>
+                <a href="#specs" class="hover:text-accent transition-colors">Specs</a>
+                <a href="#build" class="hover:text-accent transition-colors">Build</a>
+                <a href="#materials" class="hover:text-accent transition-colors">Materials</a>
+            </div>
+            <a href="#materials" class="hidden md:block px-5 py-2 text-sm font-medium border border-accent text-accent rounded-full hover:bg-accent hover:text-dark transition-all duration-300 shadow-[0_0_15px_rgba(0,255,255,0.2)]">
+                Start Building
+            </a>
+        </div>
+    </nav>
+
+    <!-- HERO SECTION -->
+    <section class="relative min-h-screen flex items-center justify-center pt-20 overflow-hidden">
+        <div class="absolute inset-0 z-0 flex items-center justify-center opacity-20 pointer-events-none">
+            <div class="w-[800px] h-[800px] rounded-full bg-primary/20 blur-[120px]"></div>
+        </div>
+
+        <div class="relative z-10 max-w-7xl mx-auto px-6 w-full grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+            <div class="space-y-8 text-center lg:text-left reveal">
+                <div class="inline-block px-3 py-1 rounded-full border border-primary/50 bg-primary/10 text-xs font-mono text-accent mb-4 tracking-widest">
+                    PROJECT INITIATED_
+                </div>
+                <h1 class="font-heading text-5xl md:text-7xl lg:text-8xl font-black leading-tight tracking-tighter">
+                    S.K.T<br>
+                    <span class="text-gradient">FLYER</span>
+                </h1>
+                <p class="text-lg md:text-xl text-gray-400 font-light max-w-xl mx-auto lg:mx-0">
+                    A lightweight experimental electric aircraft project designed for learning, engineering, and innovation.
+                </p>
+                <div class="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start pt-4">
+                    <a href="#overview" class="px-8 py-4 bg-white text-dark font-semibold rounded-full hover:bg-gray-200 transition-all text-center">
+                        Explore Project
+                    </a>
+                    <a href="#specs" class="px-8 py-4 border border-white/20 hover:border-accent hover:text-accent glass-card rounded-full transition-all text-center flex items-center justify-center gap-2">
+                        View Blueprint
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path></svg>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Hero Image/Graphic -->
+            <div class="relative h-[400px] lg:h-[600px] flex items-center justify-center animate-float reveal delay-200">
+                <svg viewBox="0 0 500 500" class="w-full h-full max-w-md drop-shadow-[0_0_30px_rgba(0,112,255,0.4)]">
+                    <defs>
+                        <linearGradient id="planeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#00ffff" />
+                            <stop offset="100%" stop-color="#0055ff" />
+                        </linearGradient>
+                    </defs>
+                    <!-- Abstract Futuristic Delta Wing -->
+                    <g transform="translate(250, 250) rotate(-45) translate(-250, -250)">
+                        <path d="M250,50 L350,350 L250,450 L150,350 Z" fill="rgba(0,255,255,0.05)" stroke="url(#planeGrad)" stroke-width="2" class="svg-blueprint glow-line"/>
+                        <path d="M250,50 L250,450" fill="none" stroke="#ffffff" stroke-width="1" stroke-dasharray="4" opacity="0.3"/>
+                        <path d="M150,350 L350,350" fill="none" stroke="#ffffff" stroke-width="1" stroke-dasharray="4" opacity="0.3"/>
+                        <!-- Canards -->
+                        <path d="M250,150 L300,200 L250,220 Z" fill="none" stroke="url(#planeGrad)" stroke-width="1.5" class="glow-line"/>
+                        <path d="M250,150 L200,200 L250,220 Z" fill="none" stroke="url(#planeGrad)" stroke-width="1.5" class="glow-line"/>
+                        <!-- Details -->
+                        <circle cx="250" cy="250" r="40" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+                        <circle cx="250" cy="250" r="100" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1" stroke-dasharray="2 4"/>
+                        <!-- Motor placements -->
+                        <circle cx="200" cy="350" r="5" fill="#00ffff" class="animate-pulse"/>
+                        <circle cx="300" cy="350" r="5" fill="#00ffff" class="animate-pulse"/>
+                        <circle cx="250" cy="450" r="8" fill="#ff0055" class="animate-pulse"/>
+                    </g>
+                </svg>
+            </div>
+        </div>
+
+        <!-- Animated Stats Bar -->
+        <div class="absolute bottom-0 w-full border-t border-white/10 bg-dark/80 backdrop-blur-md">
+            <div class="max-w-7xl mx-auto px-6 py-6 grid grid-cols-2 md:grid-cols-6 gap-6 text-center divide-x divide-white/10">
+                <div class="reveal">
+                    <p class="text-xs text-gray-400 uppercase tracking-wider mb-1">Length</p>
+                    <p class="font-mono text-xl font-bold text-white">1.2m</p>
+                </div>
+                <div class="reveal delay-100">
+                    <p class="text-xs text-gray-400 uppercase tracking-wider mb-1">Wingspan</p>
+                    <p class="font-mono text-xl font-bold text-white">2.5-3.0m</p>
+                </div>
+                <div class="reveal delay-200">
+                    <p class="text-xs text-gray-400 uppercase tracking-wider mb-1">Motors</p>
+                    <p class="font-mono text-xl font-bold text-white"><span class="stat-counter" data-target="6">0</span> DC</p>
+                </div>
+                <div class="reveal delay-300">
+                    <p class="text-xs text-gray-400 uppercase tracking-wider mb-1">Power</p>
+                    <p class="font-mono text-xl font-bold text-accent">Battery</p>
+                </div>
+                <div class="reveal delay-[400ms]">
+                    <p class="text-xs text-gray-400 uppercase tracking-wider mb-1">Budget</p>
+                    <p class="font-mono text-xl font-bold text-white">৳<span class="stat-counter" data-target="6000">0</span></p>
+                </div>
+                <div class="reveal delay-[500ms]">
+                    <p class="text-xs text-gray-400 uppercase tracking-wider mb-1">Control</p>
+                    <p class="font-mono text-xl font-bold text-primary">ON/OFF</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 1: PROJECT OVERVIEW -->
+    <section id="overview" class="py-24 relative">
+        <div class="max-w-4xl mx-auto px-6">
+            <div class="flex items-center gap-4 mb-12 reveal">
+                <span class="text-3xl">🌟</span>
+                <h2 class="font-heading text-3xl md:text-4xl font-bold uppercase tracking-wider">Project Overview</h2>
+                <div class="h-px bg-white/10 flex-grow ml-4"></div>
+            </div>
+
+            <div class="glass-card rounded-2xl p-8 md:p-12 relative overflow-hidden reveal delay-100">
+                <!-- Decorative grid inside card -->
+                <div class="absolute inset-0 opacity-[0.03] pointer-events-none" style="background-image: radial-gradient(#fff 1px, transparent 1px); background-size: 20px 20px;"></div>
+                
+                <p class="text-lg text-gray-300 leading-relaxed mb-10 relative z-10 font-light">
+                    The <strong class="text-white font-semibold">S.K.T FLYER</strong> is a lightweight futuristic DIY aircraft project inspired by RC airplanes and experimental aviation designs. It is built using foam board, bamboo reinforcement, DC motors, LED lighting, and battery power. The project focuses on simplicity, lightweight construction, and engineering creativity while remaining affordable for beginners.
+                </p>
+
+                <h3 class="text-accent font-mono text-sm uppercase tracking-widest mb-6 relative z-10">Primary Goals</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 relative z-10">
+                    <!-- Goal Items -->
+                    <div class="flex items-center gap-3 bg-white/5 p-3 rounded-lg border border-white/5">
+                        <svg class="w-5 h-5 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                        <span class="font-medium text-gray-200">Lightweight structure</span>
+                    </div>
+                    <div class="flex items-center gap-3 bg-white/5 p-3 rounded-lg border border-white/5">
+                        <svg class="w-5 h-5 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                        <span class="font-medium text-gray-200">Futuristic appearance</span>
+                    </div>
+                    <div class="flex items-center gap-3 bg-white/5 p-3 rounded-lg border border-white/5">
+                        <svg class="w-5 h-5 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                        <span class="font-medium text-gray-200">Easy electrical system</span>
+                    </div>
+                    <div class="flex items-center gap-3 bg-white/5 p-3 rounded-lg border border-white/5">
+                        <svg class="w-5 h-5 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                        <span class="font-medium text-gray-200">Beginner friendly</span>
+                    </div>
+                    <div class="flex items-center gap-3 bg-white/5 p-3 rounded-lg border border-white/5">
+                        <svg class="w-5 h-5 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                        <span class="font-medium text-gray-200">Low budget</span>
+                    </div>
+                    <div class="flex items-center gap-3 bg-white/5 p-3 rounded-lg border border-white/5">
+                        <svg class="w-5 h-5 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                        <span class="font-medium text-gray-200">Educational project</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 2: DIMENSIONS -->
+    <section id="specs" class="py-24 relative border-t border-white/5">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="flex items-center gap-4 mb-16 reveal">
+                <span class="text-3xl">📐</span>
+                <h2 class="font-heading text-3xl md:text-4xl font-bold uppercase tracking-wider">Dimensions</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Blueprint Cards -->
+                <div class="glass-card p-6 rounded-xl relative border-l-2 border-l-accent reveal">
+                    <p class="text-sm text-gray-400 font-mono mb-2 uppercase">Length</p>
+                    <p class="text-3xl font-heading font-bold text-white">1.2<span class="text-lg text-gray-500 font-normal"> meters</span></p>
+                    <div class="absolute right-4 top-4 opacity-20">
+                        <svg class="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path></svg>
+                    </div>
+                </div>
+                <div class="glass-card p-6 rounded-xl relative border-l-2 border-l-primary reveal delay-100">
+                    <p class="text-sm text-gray-400 font-mono mb-2 uppercase">Wingspan</p>
+                    <p class="text-3xl font-heading font-bold text-white">2.5 - 3<span class="text-lg text-gray-500 font-normal"> meters</span></p>
+                </div>
+                <div class="glass-card p-6 rounded-xl relative border-l-2 border-l-accent reveal delay-200">
+                    <p class="text-sm text-gray-400 font-mono mb-2 uppercase">Height</p>
+                    <p class="text-3xl font-heading font-bold text-white">30<span class="text-lg text-gray-500 font-normal"> cm</span></p>
+                </div>
+                <div class="glass-card p-6 rounded-xl relative border-l-2 border-l-white reveal">
+                    <p class="text-sm text-gray-400 font-mono mb-2 uppercase">Est. Weight</p>
+                    <p class="text-2xl font-heading font-bold text-white">As light as possible</p>
+                </div>
+                <div class="glass-card p-6 rounded-xl relative border-l-2 border-l-white reveal delay-100">
+                    <p class="text-sm text-gray-400 font-mono mb-2 uppercase">Body Material</p>
+                    <p class="text-lg font-medium text-gray-200">Foam Board + Bamboo Reinforcement</p>
+                </div>
+                <div class="glass-card p-6 rounded-xl relative border-l-2 border-l-white reveal delay-200">
+                    <p class="text-sm text-gray-400 font-mono mb-2 uppercase">Style</p>
+                    <p class="text-lg font-medium text-gray-200">Experimental Futuristic Aircraft</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 3: MATERIAL LIST -->
+    <section id="materials" class="py-24 relative bg-black/30">
+        <div class="max-w-5xl mx-auto px-6">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 reveal">
+                <div class="flex items-center gap-4">
+                    <span class="text-3xl">🧱</span>
+                    <h2 class="font-heading text-3xl md:text-4xl font-bold uppercase tracking-wider">Material List</h2>
+                </div>
+                <!-- Search Box -->
+                <div class="relative max-w-xs w-full">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    </div>
+                    <input type="text" id="material-search" class="w-full pl-10 pr-4 py-2 bg-white/5 border border-white/10 rounded-lg text-sm text-white placeholder-gray-500 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors glass-card" placeholder="Search materials...">
+                </div>
+            </div>
+
+            <div class="glass-card rounded-xl overflow-hidden reveal delay-100 shadow-2xl">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm whitespace-nowrap">
+                        <thead class="bg-white/5 border-b border-white/10 text-xs uppercase font-mono text-gray-400">
+                            <tr>
+                                <th class="px-6 py-4 font-semibold">Item</th>
+                                <th class="px-6 py-4 font-semibold hidden md:table-cell">Purpose</th>
+                                <th class="px-6 py-4 font-semibold">Qty</th>
+                                <th class="px-6 py-4 font-semibold text-right">Est. Price (BDT)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="material-table-body" class="divide-y divide-white/5 text-gray-300">
+                            <!-- Data populated here via JS to keep HTML cleaner, or hardcoded. Let's hardcode for simplicity in one file. -->
+                            <tr class="hover:bg-white/5 transition-colors">
+                                <td class="px-6 py-4 font-medium text-white">Foam Board</td><td class="px-6 py-4 hidden md:table-cell text-gray-400">Main body and wings</td><td class="px-6 py-4">2 Sheets</td><td class="px-6 py-4 text-right font-mono">৳400-800</td>
+                            </tr>
+                            <tr class="hover:bg-white/5 transition-colors">
+                                <td class="px-6 py-4 font-medium text-white">Thermocol</td><td class="px-6 py-4 hidden md:table-cell text-gray-400">Lightweight fillers</td><td class="px-6 py-4">1 Sheet</td><td class="px-6 py-4 text-right font-mono">৳100-300</td>
+                            </tr>
+                            <tr class="hover:bg-white/5 transition-colors">
+                                <td class="px-6 py-4 font-medium text-white">Bamboo Sticks</td><td class="px-6 py-4 hidden md:table-cell text-gray-400">Wing reinforcement</td><td class="px-6 py-4">10-15</td><td class="px-6 py-4 text-right font-mono">৳100-200</td>
+                            </tr>
+                            <tr class="hover:bg-white/5 transition-colors">
+                                <td class="px-6 py-4 font-medium text-white">Hot Glue Gun</td><td class="px-6 py-4 hidden md:table-cell text-gray-400">Assembly</td><td class="px-6 py-4">1</td><td class="px-6 py-4 text-right font-mono">৳300-500</td>
+                            </tr>
+                            <tr class="hover:bg-white/5 transition-colors">
+                                <td class="px-6 py-4 font-medium text-white">Glue Sticks</td><td class="px-6 py-4 hidden md:table-cell text-gray-400">Adhesive</td><td class="px-6 py-4">1 Pack</td><td class="px-6 py-4 text-right font-mono">৳100-200</td>
+                            </tr>
+                            <tr class="hover:bg-white/5 transition-colors">
+                                <td class="px-6 py-4 font-medium text-white">DC Motors</td><td class="px-6 py-4 hidden md:table-cell text-gray-400">Main propulsion</td><td class="px-6 py-4 text-accent font-bold">6</td><td class="px-6 py-4 text-right font-mono">৳600</td>
+                            </tr>
+                            <tr class="hover:bg-white/5 transition-colors">
+                                <td class="px-6 py-4 font-medium text-white">Plastic Propellers</td><td class="px-6 py-4 hidden md:table-cell text-gray-400">Thrust</td><td class="px-6 py-4">6</td><td class="px-6 py-4 text-right font-mono">৳120-300</td>
+                            </tr>
+                            <tr class="hover:bg-white/5 transition-colors">
+                                <td class="px-6 py-4 font-medium text-white">18650 Batteries</td><td class="px-6 py-4 hidden md:table-cell text-gray-400">Power source</td><td class="px-6 py-4">2-3</td><td class="px-6 py-4 text-right font-mono">৳600-900</td>
+                            </tr>
+                            <tr class="hover:bg-white/5 transition-colors">
+                                <td class="px-6 py-4 font-medium text-white">Battery Holder</td><td class="px-6 py-4 hidden md:table-cell text-gray-400">Battery mounting</td><td class="px-6 py-4">1</td><td class="px-6 py-4 text-right font-mono">৳100-150</td>
+                            </tr>
+                            <tr class="hover:bg-white/5 transition-colors">
+                                <td class="px-6 py-4 font-medium text-white">Charging Module</td><td class="px-6 py-4 hidden md:table-cell text-gray-400">Charging</td><td class="px-6 py-4">1</td><td class="px-6 py-4 text-right font-mono">৳150-300</td>
+                            </tr>
+                            <tr class="hover:bg-white/5 transition-colors">
+                                <td class="px-6 py-4 font-medium text-white">ON/OFF Switch</td><td class="px-6 py-4 hidden md:table-cell text-gray-400">Power control</td><td class="px-6 py-4">1</td><td class="px-6 py-4 text-right font-mono">৳50-100</td>
+                            </tr>
+                            <tr class="hover:bg-white/5 transition-colors">
+                                <td class="px-6 py-4 font-medium text-white">Wire Set</td><td class="px-6 py-4 hidden md:table-cell text-gray-400">Electrical wiring</td><td class="px-6 py-4">1</td><td class="px-6 py-4 text-right font-mono">৳100-200</td>
+                            </tr>
+                            <tr class="hover:bg-white/5 transition-colors">
+                                <td class="px-6 py-4 font-medium text-white">LED Lights</td><td class="px-6 py-4 hidden md:table-cell text-gray-400">Decoration</td><td class="px-6 py-4">1 Set</td><td class="px-6 py-4 text-right font-mono">৳200-400</td>
+                            </tr>
+                            <tr class="hover:bg-white/5 transition-colors">
+                                <td class="px-6 py-4 font-medium text-white">Landing Wheels</td><td class="px-6 py-4 hidden md:table-cell text-gray-400">Landing gear</td><td class="px-6 py-4">3</td><td class="px-6 py-4 text-right font-mono">৳100-200</td>
+                            </tr>
+                            <tr class="hover:bg-white/5 transition-colors">
+                                <td class="px-6 py-4 font-medium text-white">Metal Wire</td><td class="px-6 py-4 hidden md:table-cell text-gray-400">Landing legs</td><td class="px-6 py-4">1</td><td class="px-6 py-4 text-right font-mono">৳100-150</td>
+                            </tr>
+                            <tr class="hover:bg-white/5 transition-colors">
+                                <td class="px-6 py-4 font-medium text-white">Fishing Line</td><td class="px-6 py-4 hidden md:table-cell text-gray-400">Safety string</td><td class="px-6 py-4">1</td><td class="px-6 py-4 text-right font-mono">৳100-150</td>
+                            </tr>
+                            <tr class="hover:bg-white/5 transition-colors">
+                                <td class="px-6 py-4 font-medium text-white">Tape & Connectors</td><td class="px-6 py-4 hidden md:table-cell text-gray-400">Assembly</td><td class="px-6 py-4">1 Set</td><td class="px-6 py-4 text-right font-mono">৳100-200</td>
+                            </tr>
+                        </tbody>
+                        <tfoot class="bg-primary/10 border-t border-primary/20">
+                            <tr>
+                                <td colspan="3" class="px-6 py-4 font-bold text-white text-right text-base uppercase tracking-wider">Estimated Total Budget:</td>
+                                <td class="px-6 py-4 font-bold text-accent text-right text-lg font-mono">৳5,500 - ৳6,000</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+            <p id="no-results" class="hidden text-center text-gray-500 py-8 font-mono text-sm">No matching materials found.</p>
+        </div>
+    </section>
+
+    <!-- SECTION 4: ELECTRICAL SYSTEM -->
+    <section class="py-24 relative overflow-hidden">
+        <div class="max-w-6xl mx-auto px-6">
+            <div class="flex items-center gap-4 mb-16 reveal">
+                <span class="text-3xl text-yellow-400">⚡</span>
+                <h2 class="font-heading text-3xl md:text-4xl font-bold uppercase tracking-wider">Electrical System</h2>
+            </div>
+
+            <div class="glass-card rounded-2xl p-8 lg:p-12 border border-blue-500/20 bg-gradient-to-br from-blue-900/10 to-transparent reveal delay-100">
+                
+                <div class="mb-8 p-4 bg-yellow-500/10 border border-yellow-500/20 rounded-lg text-yellow-200/80 text-sm font-mono text-center max-w-2xl mx-auto">
+                    "No programming, ESC, or coding required. Simple direct electrical system for educational purposes."
+                </div>
+
+                <!-- Wiring Diagram Container -->
+                <div class="relative flex flex-col md:flex-row justify-center items-center gap-12 py-10">
+                    
+                    <!-- Power Source -->
+                    <div class="flex flex-col items-center z-10">
+                        <div class="w-24 h-16 bg-gray-800 rounded-lg border-2 border-gray-600 flex items-center justify-center relative overflow-hidden">
+                            <div class="absolute left-0 w-2 h-full bg-red-500"></div>
+                            <div class="absolute right-0 w-2 h-full bg-black"></div>
+                            <span class="font-mono font-bold">BATTERY</span>
+                        </div>
+                        <div class="flex gap-4 mt-2 text-xs font-mono">
+                            <span class="text-red-500">(+)</span>
+                            <span class="text-gray-400">(-)</span>
+                        </div>
+                    </div>
+
+                    <!-- Flow lines (CSS pseudo elements represent wires) -->
+                    <div class="hidden md:flex flex-col justify-center items-center relative w-16 h-1 z-0">
+                        <div class="absolute h-[2px] w-full bg-red-500 top-[-8px]"></div>
+                        <div class="absolute h-[2px] w-full bg-gray-600 top-[8px]"></div>
+                    </div>
+                    <div class="md:hidden flex flex-row justify-center items-center relative h-16 w-1 z-0 my-2">
+                        <div class="absolute w-[2px] h-full bg-red-500 left-[-8px]"></div>
+                        <div class="absolute w-[2px] h-full bg-gray-600 left-[8px]"></div>
+                    </div>
+
+                    <!-- Main Switch -->
+                    <div class="flex flex-col items-center z-10">
+                        <div class="w-16 h-16 rounded-full bg-dark border-4 border-gray-700 flex items-center justify-center cursor-pointer hover:border-accent transition-colors shadow-[0_0_15px_rgba(0,0,0,0.5)]">
+                            <div class="w-1 h-6 bg-red-500 rounded-full"></div>
+                        </div>
+                        <span class="text-xs font-mono text-gray-400 mt-3 text-center">MAIN ON/OFF<br>SWITCH</span>
+                    </div>
+
+                    <!-- Flow lines -->
+                    <div class="hidden md:flex flex-col justify-center items-center relative w-16 h-1 z-0">
+                        <div class="absolute h-[2px] w-full bg-red-500 top-[-8px]"></div>
+                        <div class="absolute h-[2px] w-full bg-gray-600 top-[8px]"></div>
+                    </div>
+                    <div class="md:hidden flex flex-row justify-center items-center relative h-16 w-1 z-0 my-2">
+                        <div class="absolute w-[2px] h-full bg-red-500 left-[-8px]"></div>
+                        <div class="absolute w-[2px] h-full bg-gray-600 left-[8px]"></div>
+                    </div>
+
+                    <!-- Distribution Junction & Outputs -->
+                    <div class="flex flex-col gap-8 z-10 w-full max-w-sm">
+                        
+                        <!-- Motor Branch -->
+                        <div class="bg-dark/50 border border-white/10 p-4 rounded-xl relative">
+                            <span class="absolute -top-3 left-4 bg-dark px-2 text-xs font-mono text-gray-500">PROPULSION</span>
+                            <div class="flex items-center gap-4">
+                                <div class="w-2 h-full bg-gradient-to-b from-red-500 to-gray-600 absolute left-0 top-0 rounded-l-xl opacity-50"></div>
+                                <div class="grid grid-cols-3 gap-3 w-full pl-4">
+                                    <div class="bg-gray-800/80 border border-gray-700 text-center py-2 rounded text-xs font-mono hover:bg-gray-700 transition-colors">Motor 1</div>
+                                    <div class="bg-gray-800/80 border border-gray-700 text-center py-2 rounded text-xs font-mono hover:bg-gray-700 transition-colors">Motor 2</div>
+                                    <div class="bg-gray-800/80 border border-gray-700 text-center py-2 rounded text-xs font-mono hover:bg-gray-700 transition-colors">Motor 3</div>
+                                    <div class="bg-gray-800/80 border border-gray-700 text-center py-2 rounded text-xs font-mono hover:bg-gray-700 transition-colors">Motor 4</div>
+                                    <div class="bg-gray-800/80 border border-gray-700 text-center py-2 rounded text-xs font-mono hover:bg-gray-700 transition-colors">Motor 5</div>
+                                    <div class="bg-gray-800/80 border border-gray-700 text-center py-2 rounded text-xs font-mono hover:bg-gray-700 transition-colors">Motor 6</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- LED Branch -->
+                        <div class="bg-dark/50 border border-white/10 p-4 rounded-xl relative">
+                             <span class="absolute -top-3 left-4 bg-dark px-2 text-xs font-mono text-gray-500">LIGHTING (via Switch)</span>
+                             <div class="flex items-center gap-4">
+                                <div class="w-2 h-full bg-gradient-to-b from-red-500 to-gray-600 absolute left-0 top-0 rounded-l-xl opacity-50"></div>
+                                <div class="flex flex-col gap-2 w-full pl-4">
+                                    <div class="flex items-center gap-3 bg-red-900/20 border border-red-500/20 px-3 py-2 rounded">
+                                        <div class="w-3 h-3 rounded-full bg-red-500 shadow-[0_0_10px_red]"></div>
+                                        <span class="text-xs font-mono text-gray-300">Red Wing LEDs</span>
+                                    </div>
+                                    <div class="flex items-center gap-3 bg-blue-900/20 border border-blue-500/20 px-3 py-2 rounded">
+                                        <div class="w-3 h-3 rounded-full bg-blue-500 shadow-[0_0_10px_blue]"></div>
+                                        <span class="text-xs font-mono text-gray-300">Blue Nose LED</span>
+                                    </div>
+                                    <div class="flex items-center gap-3 bg-yellow-900/20 border border-yellow-500/20 px-3 py-2 rounded">
+                                        <div class="w-3 h-3 rounded-full bg-yellow-500 shadow-[0_0_10px_yellow]"></div>
+                                        <span class="text-xs font-mono text-gray-300">Yellow Tail LED</span>
+                                    </div>
+                                </div>
+                             </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 5: LED LAYOUT -->
+    <section class="py-24 relative border-t border-white/5">
+        <div class="max-w-5xl mx-auto px-6">
+            <div class="flex items-center gap-4 mb-16 reveal">
+                <span class="text-3xl">💡</span>
+                <h2 class="font-heading text-3xl md:text-4xl font-bold uppercase tracking-wider">LED Layout</h2>
+            </div>
+
+            <div class="relative w-full max-w-2xl mx-auto aspect-square glass-card rounded-full flex items-center justify-center reveal delay-100 overflow-hidden border border-white/5">
+                <!-- Grid background -->
+                <div class="absolute inset-0 blueprint-bg opacity-10"></div>
+                
+                <!-- Aircraft SVG Map -->
+                <svg viewBox="0 0 400 400" class="w-3/4 h-3/4 z-10 relative">
+                    <!-- Base Shape -->
+                    <path d="M200,50 L220,120 L350,250 L220,250 L200,350 L180,250 L50,250 L180,120 Z" fill="rgba(255,255,255,0.02)" stroke="rgba(255,255,255,0.2)" stroke-width="2"/>
+                    <path d="M200,50 L200,350" fill="none" stroke="rgba(255,255,255,0.1)" stroke-dasharray="4"/>
+                    <path d="M50,250 L350,250" fill="none" stroke="rgba(255,255,255,0.1)" stroke-dasharray="4"/>
+                    
+                    <!-- LED Indicators -->
+                    <!-- Blue Nose -->
+                    <g transform="translate(200, 50)">
+                        <circle cx="0" cy="0" r="8" fill="#3b82f6" class="animate-pulse-fast"/>
+                        <circle cx="0" cy="0" r="16" fill="none" stroke="#3b82f6" stroke-width="1" class="animate-ping" style="animation-duration: 2s;"/>
+                        <text x="20" y="5" fill="#3b82f6" font-family="monospace" font-size="12">NOSE</text>
+                    </g>
+                    
+                    <!-- Red Left Wing -->
+                    <g transform="translate(50, 250)">
+                        <circle cx="0" cy="0" r="8" fill="#ef4444" class="animate-pulse-fast" style="animation-delay: 0.2s;"/>
+                        <circle cx="0" cy="0" r="16" fill="none" stroke="#ef4444" stroke-width="1" class="animate-ping" style="animation-duration: 2s; animation-delay: 0.2s;"/>
+                        <text x="-15" y="-15" fill="#ef4444" font-family="monospace" font-size="12" text-anchor="end">L-WING</text>
+                    </g>
+
+                    <!-- Red Right Wing -->
+                    <g transform="translate(350, 250)">
+                        <circle cx="0" cy="0" r="8" fill="#ef4444" class="animate-pulse-fast" style="animation-delay: 0.4s;"/>
+                        <circle cx="0" cy="0" r="16" fill="none" stroke="#ef4444" stroke-width="1" class="animate-ping" style="animation-duration: 2s; animation-delay: 0.4s;"/>
+                        <text x="15" y="-15" fill="#ef4444" font-family="monospace" font-size="12">R-WING</text>
+                    </g>
+
+                    <!-- Yellow Tail -->
+                    <g transform="translate(200, 350)">
+                        <circle cx="0" cy="0" r="8" fill="#eab308" class="animate-pulse-fast" style="animation-delay: 0.6s;"/>
+                        <circle cx="0" cy="0" r="16" fill="none" stroke="#eab308" stroke-width="1" class="animate-ping" style="animation-duration: 2s; animation-delay: 0.6s;"/>
+                        <text x="20" y="5" fill="#eab308" font-family="monospace" font-size="12">TAIL</text>
+                    </g>
+                </svg>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 6: BUILDING FLOW -->
+    <section id="build" class="py-24 relative bg-dark">
+        <div class="max-w-4xl mx-auto px-6">
+            <div class="flex items-center gap-4 mb-16 reveal">
+                <span class="text-3xl">🏗️</span>
+                <h2 class="font-heading text-3xl md:text-4xl font-bold uppercase tracking-wider">Building Flow</h2>
+            </div>
+
+            <div class="relative border-l border-white/20 ml-4 md:ml-6 space-y-12 pb-8">
+                
+                <!-- Steps generation -->
+                <script>
+                    const steps = [
+                        { icon: "✂️", text: "Build body frame using foam board." },
+                        { icon: "🎋", text: "Install bamboo reinforcement." },
+                        { icon: "✈️", text: "Build and attach wings." },
+                        { icon: "⚙️", text: "Install motors and propellers." },
+                        { icon: "🔋", text: "Install battery compartment." },
+                        { icon: "🔌", text: "Wire all motors." },
+                        { icon: "💡", text: "Install LEDs." },
+                        { icon: "🛞", text: "Add landing gear." },
+                        { icon: "🧵", text: "Attach safety string." },
+                        { icon: "⚖️", text: "Final testing and balancing." }
+                    ];
+
+                    steps.forEach((step, index) => {
+                        document.write(`
+                            <div class="relative pl-8 md:pl-12 reveal" style="transition-delay: ${index * 100}ms">
+                                <div class="absolute -left-[20px] top-1 w-10 h-10 rounded-full bg-dark border-2 border-white/20 flex items-center justify-center text-lg z-10 shadow-[0_0_10px_rgba(255,255,255,0.05)] group-hover:border-accent group-hover:shadow-[0_0_15px_rgba(0,255,255,0.4)] transition-all">
+                                    ${step.icon}
+                                </div>
+                                <div class="glass-card p-5 rounded-xl hover:-translate-y-1 transition-transform group">
+                                    <p class="text-accent font-mono text-xs uppercase mb-1">Step ${index + 1}</p>
+                                    <p class="text-gray-200 text-lg group-hover:text-white transition-colors">${step.text}</p>
+                                </div>
+                            </div>
+                        `);
+                    });
+                </script>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 7: SAFETY SYSTEM -->
+    <section class="py-24 relative border-t border-white/5">
+        <div class="max-w-6xl mx-auto px-6 grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+            <div class="reveal">
+                <div class="flex items-center gap-4 mb-6">
+                    <span class="text-3xl text-red-500">🧵</span>
+                    <h2 class="font-heading text-3xl font-bold uppercase tracking-wider">Safety System</h2>
+                </div>
+                <p class="text-lg text-gray-300 leading-relaxed mb-6 font-light">
+                    The recovery string is a critical safety component for initial testing. It prevents losing the aircraft if control is lost or winds are unpredictable.
+                </p>
+                <div class="p-6 bg-red-900/10 border-l-4 border-red-500 rounded-r-xl">
+                    <p class="text-red-200 font-medium">
+                        <strong class="text-red-400">CRITICAL:</strong> The string must be attached exactly at the Center of Gravity (CG). It should <span class="underline">never</span> be attached to the nose or tail, as this will destabilize the aircraft in flight.
+                    </p>
+                </div>
+            </div>
+
+            <div class="glass-card rounded-2xl p-8 flex justify-center items-center h-80 reveal delay-200 relative overflow-hidden">
+                 <!-- CG Diagram SVG -->
+                 <svg viewBox="0 0 300 200" class="w-full h-full max-w-sm">
+                    <!-- String -->
+                    <path d="M150,10 L150,100" fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="1.5" stroke-dasharray="4"/>
+                    <circle cx="150" cy="10" r="3" fill="#fff"/>
+                    
+                    <!-- Plane Side Profile -->
+                    <path d="M50,100 L250,100 L240,110 L60,110 Z" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.3)" stroke-width="2"/>
+                    <path d="M220,90 L240,100 L220,100 Z" fill="rgba(255,255,255,0.2)"/> <!-- Tail fin -->
+                    
+                    <!-- CG Mark -->
+                    <g transform="translate(150, 100)">
+                        <circle cx="0" cy="0" r="6" fill="#ef4444"/>
+                        <path d="M0,-8 L0,8 M-8,0 L8,0" stroke="#fff" stroke-width="2"/>
+                        <text x="12" y="-12" fill="#ef4444" font-family="monospace" font-size="14" font-weight="bold">CG</text>
+                    </g>
+                 </svg>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 8: BALANCE & FLIGHT TIPS -->
+    <section class="py-24 relative bg-black/40">
+        <div class="max-w-6xl mx-auto px-6">
+            <div class="flex items-center justify-center gap-4 mb-16 reveal">
+                <span class="text-3xl">⚖️</span>
+                <h2 class="font-heading text-3xl md:text-4xl font-bold uppercase tracking-wider text-center">Balance & Flight Tips</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <!-- DOs -->
+                <div class="glass-card p-8 rounded-2xl border-t-4 border-t-green-500 reveal">
+                    <h3 class="text-xl font-bold text-green-400 mb-6 flex items-center gap-2">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        Essential Guidelines
+                    </h3>
+                    <ul class="space-y-4">
+                        <li class="flex items-start gap-3">
+                            <span class="text-green-500 mt-1">✅</span>
+                            <span class="text-gray-300 text-lg">Keep plane lightweight.</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <span class="text-green-500 mt-1">✅</span>
+                            <span class="text-gray-300 text-lg">Battery must stay near center.</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <span class="text-green-500 mt-1">✅</span>
+                            <span class="text-gray-300 text-lg">Wings should be reinforced.</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <span class="text-green-500 mt-1">✅</span>
+                            <span class="text-gray-300 text-lg">Both sides should weigh equally.</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <span class="text-green-500 mt-1">✅</span>
+                            <span class="text-gray-300 text-lg">Test motors before flight.</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <span class="text-green-500 mt-1">✅</span>
+                            <span class="text-gray-300 text-lg">Test with safety string first.</span>
+                        </li>
+                         <li class="flex items-start gap-3">
+                            <span class="text-green-500 mt-1">✅</span>
+                            <span class="text-gray-300 text-lg">Avoid strong wind.</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- DONTs -->
+                <div class="glass-card p-8 rounded-2xl border-t-4 border-t-red-500 reveal delay-200">
+                    <h3 class="text-xl font-bold text-red-400 mb-6 flex items-center gap-2">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        Avoid These Mistakes
+                    </h3>
+                    <ul class="space-y-4">
+                        <li class="flex items-start gap-3">
+                            <span class="text-red-500 mt-1">❌</span>
+                            <span class="text-gray-300 text-lg">Do not overload with decorations.</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <span class="text-red-500 mt-1">❌</span>
+                            <span class="text-gray-300 text-lg">Do not place battery at nose or tail.</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 9: PROJECT SPECIFICATIONS -->
+    <section class="py-24 relative border-t border-white/5">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="text-center mb-16 reveal">
+                <h2 class="font-heading text-3xl md:text-4xl font-bold uppercase tracking-wider mb-4">Project Specifications</h2>
+                <p class="text-gray-500 font-mono text-sm">SYS.DATA_LOG_2026</p>
+            </div>
+
+            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                <script>
+                    const specs = [
+                        { label: "Project Name", value: "S.K.T FLYER" },
+                        { label: "Category", value: "DIY Experimental Aircraft" },
+                        { label: "Power", value: "Battery Powered" },
+                        { label: "Motor Type", value: "DC Motors" },
+                        { label: "Motor Count", value: "6", highlight: true },
+                        { label: "Lighting", value: "LED" },
+                        { label: "Control", value: "ON/OFF Switch" },
+                        { label: "Frame", value: "Foam Board + Bamboo" },
+                        { label: "Difficulty", value: "Beginner to Intermediate" },
+                        { label: "Country", value: "Bangladesh" },
+                        { label: "Year", value: "2026", mono: true }
+                    ];
+
+                    specs.forEach((spec, index) => {
+                        const delay = (index % 5) * 100;
+                        const valClass = spec.highlight ? "text-accent font-bold" : (spec.mono ? "font-mono text-white" : "text-white font-medium");
+                        document.write(`
+                            <div class="glass-card p-4 rounded-lg flex flex-col justify-center text-center reveal hover:bg-white/5 transition-colors cursor-default" style="transition-delay: ${delay}ms">
+                                <span class="text-[10px] text-gray-500 uppercase tracking-widest mb-1">${spec.label}</span>
+                                <span class="text-sm md:text-base ${valClass}">${spec.value}</span>
+                            </div>
+                        `);
+                    });
+                </script>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 10: FINAL VISION & FOOTER -->
+    <section class="relative py-32 overflow-hidden flex flex-col items-center justify-center text-center">
+        <!-- Giant background blur -->
+        <div class="absolute inset-0 z-0 flex items-center justify-center opacity-30 pointer-events-none">
+            <div class="w-[1000px] h-[500px] rounded-[100%] bg-accent/20 blur-[150px]"></div>
+        </div>
+
+        <div class="max-w-4xl mx-auto px-6 relative z-10">
+            <div class="reveal mb-12 flex justify-center">
+                <!-- Simple majestic SVG icon -->
+                <svg viewBox="0 0 100 100" class="w-24 h-24 text-accent drop-shadow-[0_0_20px_rgba(0,255,255,0.5)]">
+                    <path d="M50,10 L90,80 L50,60 L10,80 Z" fill="currentColor" opacity="0.8"/>
+                    <path d="M50,10 L50,60 L10,80 Z" fill="rgba(255,255,255,0.3)"/>
+                </svg>
+            </div>
+            
+            <p class="font-heading text-xl md:text-3xl leading-relaxed text-gray-200 reveal delay-100 font-light italic">
+                "The <span class="font-bold text-white not-italic">S.K.T FLYER</span> is more than a simple model plane. It is an engineering project that combines creativity, lightweight construction, electronics, and aviation principles into one futuristic aircraft. Designed for learning and experimentation, it represents the first step toward building larger and more advanced flying machines."
+            </p>
+        </div>
+
+        <div class="mt-32 border-t border-white/10 w-full relative z-10 pt-12 pb-8 flex flex-col items-center justify-center">
+            <p class="text-xs text-gray-500 uppercase tracking-widest mb-2 font-mono">Designed & Created By</p>
+            <p class="text-lg font-bold text-white flex items-center gap-2">
+                <span class="text-accent">✈️</span> S.K.T FLYER PROJECT
+            </p>
+            <p class="text-xs text-gray-600 mt-4 font-mono">© 2026 Bangladesh. All rights reserved.</p>
+        </div>
+    </section>
+
+    <!-- Scripts -->
+    <script>
+        // --- Particle Canvas Logic ---
+        const canvas = document.getElementById('particle-canvas');
+        const ctx = canvas.getContext('2d');
+        
+        let width, height;
+        let particles = [];
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+
+        class Particle {
+            constructor() {
+                this.reset();
+            }
+            
+            reset() {
+                this.x = Math.random() * width;
+                this.y = Math.random() * height;
+                this.size = Math.random() * 1.5 + 0.5;
+                this.speedY = -(Math.random() * 0.5 + 0.1);
+                this.opacity = Math.random() * 0.5 + 0.1;
+                this.color = Math.random() > 0.5 ? '#00ffff' : '#ffffff';
+            }
+
+            update() {
+                this.y += this.speedY;
+                if (this.y < 0) {
+                    this.reset();
+                    this.y = height;
+                }
+            }
+
+            draw() {
+                ctx.globalAlpha = this.opacity;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function initParticles() {
+            resize();
+            particles = [];
+            for (let i = 0; i < 150; i++) {
+                particles.push(new Particle());
+            }
+        }
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, width, height);
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            requestAnimationFrame(animateParticles);
+        }
+
+        window.addEventListener('resize', resize);
+        initParticles();
+        animateParticles();
+
+        // --- Scroll Reveal Logic ---
+        function reveal() {
+            var reveals = document.querySelectorAll(".reveal");
+            for (var i = 0; i < reveals.length; i++) {
+                var windowHeight = window.innerHeight;
+                var elementTop = reveals[i].getBoundingClientRect().top;
+                var elementVisible = 100;
+                
+                if (elementTop < windowHeight - elementVisible) {
+                    reveals[i].classList.add("active");
+                    // Trigger counters if they are within this reveal block
+                    let counters = reveals[i].querySelectorAll('.stat-counter');
+                    counters.forEach(counter => {
+                        if(!counter.classList.contains('counted')) {
+                            countUp(counter);
+                            counter.classList.add('counted');
+                        }
+                    });
+                }
+            }
+        }
+        window.addEventListener("scroll", reveal);
+        // Initial check on load
+        setTimeout(reveal, 100);
+
+        // --- Animated Stats Counter ---
+        function countUp(el) {
+            const target = parseInt(el.getAttribute('data-target'));
+            const duration = 2000; // ms
+            const stepTime = Math.abs(Math.floor(duration / target)) || 10;
+            let current = 0;
+            
+            // Adjust step for large numbers to finish in ~2s
+            const increment = target > 100 ? Math.ceil(target / (duration/30)) : 1;
+
+            const timer = setInterval(() => {
+                current += increment;
+                if(current >= target) {
+                    current = target;
+                    clearInterval(timer);
+                    // Formatting for budget
+                    if(target > 1000) {
+                        el.innerText = current.toLocaleString();
+                    } else {
+                        el.innerText = current;
+                    }
+                } else {
+                     if(target > 1000) {
+                        el.innerText = current.toLocaleString();
+                    } else {
+                        el.innerText = current;
+                    }
+                }
+            }, 30);
+        }
+
+        // --- Material Table Search Logic ---
+        const searchInput = document.getElementById('material-search');
+        const tableBody = document.getElementById('material-table-body');
+        const rows = tableBody.getElementsByTagName('tr');
+        const noResults = document.getElementById('no-results');
+
+        searchInput.addEventListener('input', function() {
+            const filter = this.value.toLowerCase();
+            let visibleCount = 0;
+
+            for (let i = 0; i < rows.length; i++) {
+                // Search mainly by Item name (first column)
+                const itemName = rows[i].getElementsByTagName('td')[0].textContent || rows[i].getElementsByTagName('td')[0].innerText;
+                
+                if (itemName.toLowerCase().indexOf(filter) > -1) {
+                    rows[i].style.display = "";
+                    visibleCount++;
+                } else {
+                    rows[i].style.display = "none";
+                }
+            }
+
+            if(visibleCount === 0) {
+                noResults.classList.remove('hidden');
+                tableBody.parentElement.parentElement.classList.add('hidden'); // hide table wrap
+            } else {
+                noResults.classList.add('hidden');
+                tableBody.parentElement.parentElement.classList.remove('hidden');
+            }
+        });
+
+    </script>
+</body>
+</html>
